@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { spread } from "axios";
+import { useEffect, useState, useCallback, useRef, useReducer } from "react";
+import Box from '../src/contecst/index';
+import Component from "./Page/Component";
 // 1. Создайте компонент с полем ввода и параграфом. При вводе данных в input отображать
 // вводимое значение в параграф текущей страницы
 // function App() {
@@ -72,7 +75,7 @@ import { useEffect, useState } from "react";
 
 // function App() {
 //   const [a,b]= useState("");
- 
+
 //   return (
 //     <>
 // <input onChange={(e)=> b(e.target.value)}></input>
@@ -178,7 +181,7 @@ import { useEffect, useState } from "react";
 //     <Button onClick={()=>{
 //       b(a+1)
 //     }} variant="contained">Click</Button>
-    
+
 //     </>
 //   );
 // }
@@ -207,7 +210,7 @@ import { useEffect, useState } from "react";
 //   return(
 //     <>
 //        <TextField onChange={e=> b(e.target.value)} id="standard-basic" label="введите текст" variant="standard" />
-      
+
 //      <p>{a}</p>
 //     </>
 //   );
@@ -220,7 +223,7 @@ import { useEffect, useState } from "react";
 //    const [a,b]= useState(true);
 //   return(
 //     <>
-    
+
 //       <h1 style={{display: !a? 'none':'block'}}>Hi</h1>
 //        <Button onClick={()=>{
 // b(!a)
@@ -237,7 +240,7 @@ import { useEffect, useState } from "react";
 //    const [a,b]= useState('black');
 //   return(
 //     <>
-    
+
 //        <Button onClick={()=>a==='black'? b('red') : b('black')} variant="contained">click</Button>
 //       <h1 style={{color:a}}>Hi</h1>
 //     </>
@@ -325,7 +328,7 @@ import { useEffect, useState } from "react";
 //   const [count,setCount]= useState(0);
 //   useEffect(()=>{
 //     console.log(count);
-    
+
 //   },[count])
 //   return(
 //     <>
@@ -360,7 +363,7 @@ import { useEffect, useState } from "react";
 //   const res= await response.json();
 //   setTitle(res.title)}
 //   useEffect(()=>{
-   
+
 //    get()
 //   },[title])
 //   return(
@@ -392,24 +395,612 @@ import { useEffect, useState } from "react";
 // }
 // 5. Сделай компонент, который каждые 10 секунд загружает случайный пост
 // (https://jsonplaceholder.typicode.com/posts/{случайное число}) и отображает его заголовок
-function App(){
-  const [title,setTitle]= useState({title: 'hello'});
-  async function get() {
-    const response= await  fetch(`https://jsonplaceholder.typicode.com/posts/${Math.floor(Math.random()*100)}`);
-  const res= await response.json();
-  setTitle(res)}
-  useEffect(()=>{
-    const set=setInterval(()=>{
-      get()
+// function App(){
+//   const [title,setTitle]= useState({title: 'hello'});
+//   async function get() {
+//     const response= await  fetch(`https://jsonplaceholder.typicode.com/posts/${Math.floor(Math.random()*100)}`);
+//   const res= await response.json();
+//   setTitle(res)}
+//   useEffect(()=>{
+//     const set=setInterval(()=>{
+//       get()
 
-    },10000)
-    return ()=> clearInterval(set);
-  })
-  return(
-    <>
-   <div>{title.title}</div>
+//     },10000)
+//     return ()=> clearInterval(set);
+//   })
+//   return(
+//     <>
+//    <div>{title.title}</div>
 
-    </>
-  );
+//     </>
+//   );
+// }
+
+// 1. При первичном рендеринге загрузите данные пользователя с https://jsonplaceholder.typicode.com/users/1 .
+// Отобразите информацию о пользователе в виде карточки. Внутри useState хранится объект пользователя с
+// сервера. Обработайте возможные ошибки при обращении к серверу.
+// import axios from "axios";
+// function App(){
+//   const [user,setUser]= useState(null);
+//   async function get() {
+//     const response=await axios.get('https://jsonplaceholder.typicode.com/users/1');
+//     setUser(response.data)
+//   }
+//   useEffect(()=>{
+// get()
+
+//   },[])
+//    return(
+// <div>
+//   <h1>{user.name}</h1>
+//   <h2>{user.username}</h2>
+//   <h3>{user.email}</h3>
+//   <h4>{user.phone}</h4>
+//   <p>{user.adress}</p>
+//   <p>{user.website}</p>
+// </div>
+//   );
+// }
+// 2. При первичном рендеринге загрузите список постов с https://jsonplaceholder.typicode.com/posts .
+// Отобразите первые 10 постов в виде списка. Внутри useState хранится массив постов с сервера. 
+// import axios from "axios";
+// function App(){
+//   const [user,setUser]= useState([]);
+//   async function get() {
+//     const response=await axios.get('https://jsonplaceholder.typicode.com/posts');
+//     setUser(response.data)
+//   }
+//   useEffect(()=>{
+// get()
+
+//   },[])
+//    return(
+// <><ul>
+// {user.filter((el,index)=> index<10).map((el)=><li>{el.title}</li>)}
+// </ul>
+// </>
+//   );
+// }
+// 3. На странице должны отображаться инпут и div c ответом сервера. При первичном рендеринге отправить
+// запрос на https://jsonplaceholder.typicode.com/albums?title_like=${query}. При вводе данных в инпут повторно
+// отправляйте запрос. Внутри useState хранится массив найденных альбомов. Отобразите результаты поиска
+// в виде сетки карточек. (В текущей задаче useEffect вызывает асинхронную функцию не только при
+// первичном рендеринге, но и при изменении состояния значения инпута)
+// import axios from "axios";
+// function App(){
+//   const [albums,setAlboms]= useState([]);
+//   const [query,setQuerty]= useState('');
+//   async function get() {
+//     const response=await axios.get(`https://jsonplaceholder.typicode.com/albums?title_like=${query}`);
+//     setAlboms(response.data)
+//   }
+//   useEffect(()=>{
+// get()
+
+//   },[query])
+//    return(<>
+// <input onChange={(e)=>{
+//   setQuerty(e.target.value)
+// }}></input>
+// <div>
+//   <ul>{albums.map((el)=>(<li>{el.title}</li>))}</ul>
+//    </div>
+// </>
+//   );
+// }
+// 4. При первичном рендеринге отправить GET запрос по адресу https://api.ipify.org/?format=json . Результат
+// сервера отобразить в заголовок
+// import axios from "axios";
+// function App(){
+
+//   const [ip,setIp]= useState('');
+//   async function get() {
+//     const response=await axios.get('https://api.ipify.org/?format=json');
+//     setIp(response.data.ip)
+//   }
+//   useEffect(()=>{
+// get()
+
+//   },[])
+//    return(<>
+// {ip}
+// </>
+//   );
+// }
+
+// useState:
+// 1. Создайте компонент, который предоставляет две кнопки: "Показать" и "Скрыть". При
+// нажатии на "Показать" отображается текст, а при нажатии на "Скрыть" текст скрывается.
+// function App() {
+//   const [value, setValue] = useState(true)
+//   return (<>
+//     <p style={{ display: value ? 'block':'none'}}>Hello</p>
+//     <button onClick={() => {
+//     setValue(true)
+//     }
+
+//     }>Показать</button>
+//     <button onClick={() => {
+//        setValue(false)
+//     }}>Скрыть</button>
+//   </>);
+// }
+// 2. Создайте компонент выбора цвета, который включает 4шт. – button (в качестве textContent:
+// red, green, blue, yellow), 1шт. – h1 и позволяет пользователю выбирать цвет. По клику на
+// соответствующую кнопку цвет заголовка должен меняться.
+// function App(){
+//   const [value, setValue] = useState('black')
+//   return(
+//     <>
+//     <button onClick={()=>{
+//       setValue('red')
+//     }}>red</button>
+//     <button onClick={()=>{
+//       setValue('green')
+//     }}
+//     >green</button>
+//     <button onClick={()=>{
+//       setValue('blue')
+//     }}>blue</button>
+//     <button onClick={()=>{
+//       setValue('yellow')
+//     }}>yellow</button>
+//     <h1 style={{color: value}}>HELLO</h1>
+//     </>
+//   );
+// }
+// 3. Создайте компонент по клику на кнопку проверить значение введенного поля для ввода
+// регулярным выражением на почту. В console.log отобразить true если введенная строка
+// удовлетворяет регулярному выражению и false в противном случае.
+// const App = () => {
+//     const [email, setEmail] = useState('');
+
+//     const checkEmail = () => {
+//         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+//         console.log(emailRegex.test(email));
+//     };
+
+//     return (
+//         <div>
+//             <input
+//                 type="text"
+//                 value={email}
+//                 onChange={(e) => setEmail(e.target.value)}
+//                 placeholder="Введите email"
+//             />
+//             <button onClick={checkEmail}>Проверить</button>
+//         </div>
+//     );
+// };
+// 4. Отобразите список элементов массива, кнопку и поле для ввода. По клику на кнопку брать
+// значение инпута и добавлять в конец списка массива.
+// function App() {
+//     const [items, setItems] = useState([]);
+//     const [inputValue, setInputValue] = useState('');
+
+//     const addItem = () => {
+//         if (inputValue) {
+//             setItems([...items, inputValue]);
+//             setInputValue('');
+//         }
+//     };
+
+//     return (
+//         <div>
+//             <input
+//                 type="text"
+//                 value={inputValue}
+//                 onChange={(e) => setInputValue(e.target.value)}
+//                 placeholder="Введите элемент"
+//             />
+//             <button onClick={addItem}>Добавить</button>
+//             <ul>
+//                 {items.map((item, index) => (
+//                     <li key={index}>{item}</li>
+//                 ))}
+//             </ul>
+//         </div>
+//     );
+// };
+
+// useEffect:
+// 1. Создайте компонент счетчика, который увеличивает значение счетчика на 1 каждую секунду
+// с использованием useEffect.
+
+// function App(){
+//     const [value,setValue]=useState(0);
+//     useEffect(()=>{
+//         const res= setInterval(() => {
+//             setValue(+value+1)
+//         }, 1000);
+//         return()=>{ clearInterval(res)}
+//     },[value])
+//     return(
+//         <>
+//         <h1>{value}</h1>
+
+//         </>
+//     );
+// }
+// 2. Создайте компонент, который выполняет запрос к API https://api.ipify.org/?format=json и
+// отображает полученные данные в заголовок.
+// import axios from "axios";
+// function App(){
+//     const [ip,setIp]=useState('');
+//     async function get() {
+//         const response= await axios.get('https://api.ipify.org/?format=json')
+// setIp(response.data.ip)
+//     }
+//     useEffect(()=>{
+//         get();
+//     },[ip])
+//     return(<>
+//     {ip}
+//     </>);
+// }
+// 3. Создайте компонент, который отображает текущее время и обновляет его каждую секунду.
+// function App(){
+//     const [value,setValue]=useState(new Date());
+//     useEffect(()=>{
+//         const res= setInterval(() => {
+//             setValue(new Date());
+//         }, 1000);
+//         return()=>{ clearInterval(res)}
+//     },[])
+
+//     return(
+
+//         <>
+//         <h1>{value.toLocaleTimeString()}</h1>
+
+//         </>
+//     );
+// }
+// 4. Создайте компонент, который при первичном рендеринге отправляет запрос к API
+// http://numbersapi.com/:id с рандомно сгенерированным числом и отображает результат в
+// консоль
+
+// import axios from "axios";
+// function App(){
+//     async function get() {
+//         const response= await axios.get(`http://numbersapi.com/${Math.floor(Math.random() * 100) + 1}`)
+
+// console.log(response.data)
+//     }
+//     useEffect(()=>{
+//         get();
+//     },[])
+//     return(<>
+//     </>);
+// }
+// useCallback:
+// 1. Создайте компонент с кнопкой "Увеличить счетчик". При каждом клике на кнопку счетчик
+// должен увеличиваться на 1. Используйте useCallback, чтобы оптимизировать обработчик
+// клика на кнопке
+//  function App(){
+//     const [value,setValue]=useState(0);
+//     const increment = useCallback(()=>{
+//         setValue(el=> el+1);
+//     })
+//     return (
+//         <>
+//         <h1>
+//             {value}
+//         </h1>
+//         <button onClick={increment}>click</button>
+//         </>
+//     )
+//  }
+
+// 2. Создайте компонент, который отображает список элементов с кнопками "Удалить". При
+// нажатии на кнопку элемент должен быть удален из списка. Используйте useCallback, чтобы
+// оптимизировать функцию удаления элемента
+
+// function App() {
+//     const [items, setItems] = useState(['эл1', 'эл2', 'эл3']);
+//     const remove = useCallback((item) => {
+
+//         setItems(items.filter((el)=>el!==item))
+//     })
+
+//     return (
+//         <>
+//             <ul>
+//                 {items.map((item, index) =>
+//                     <li key={index}>{item}
+//                         <button onClick={()=>{
+//                             remove(item)
+//                         }}>click</button>
+//                     </li>
+//                 )}
+//             </ul>
+//         </>
+//     )
+// }
+
+// 3. Создайте компонент, который имеет кнопку "Изменить статус". При каждом клике на
+// кнопку статус компонента должен меняться между "Активный" и "Неактивный".
+// Используйте useCallback, чтобы оптимизировать функцию изменения статуса.
+// function App(){
+//      const [value, setValue] = useState("Неактивный");
+//      const chenge =useCallback(()=>{
+// value ==="Активный"? setValue("Неактивный"): setValue("Активный")
+//      })
+//     return(
+//         <>
+//         <button onClick={chenge}>click</button>
+//         <h1>{value}</h1>
+//         </>
+//     )
+// }
+
+// 4. Создайте компонент, который предоставляет пользователю выбор цвета из списка. При
+// выборе цвета, компонент должен отображать выбранный цвет на странице. Используйте
+// useCallback, чтобы оптимизировать функцию выбора цвета.
+
+// function App(){
+//       const [color, setColor] = useState('');
+//       const change =useCallback((value)=>{
+// setColor(value)
+//       })
+//     return(
+//         <>
+//         <button onClick={()=>{
+//             change('red')
+//         }}>red</button>
+//         <button onClick={()=>{
+//             change('blue')
+//         }} >blue</button>
+//         <button onClick={()=>{
+//             change('green')
+//         }} >green</button>
+//         <button onClick={()=>{
+//             change('yellow')
+//         }} >yellow</button>
+//         <h1 style={{color:color}}>Hello</h1>
+//         </>
+//     )
+// }
+
+// 5. Создайте компонент, который позволяет пользователю добавлять и удалять элементы из
+// списка. Используйте useCallback, чтобы оптимизировать функции добавления и удаления
+// элементов.
+
+// function App(){
+//   const [items, setItems] = useState(['эл1', 'эл2', 'эл3']);
+//   const inp=useRef();
+//    const remove = useCallback((item) => {
+
+//         setItems(items.filter((el)=>el!==item))
+//     })
+//     const add = useCallback(() => {
+
+//         setItems([...items,inp.current.value])
+//     })
+//     return(
+//     <>
+//     <input ref={inp}/>
+//     <button onClick={add}>add</button>
+//     <ul>
+//            {items.map((item, index) =>
+//                     <li key={index}>{item}
+//                         <button onClick={()=>{
+//                             remove(item)
+//                         }}>click</button>
+//                     </li>
+//                 )} 
+//     </ul>
+//     </>)
+//}
+// useContext:
+// 1. Используйте useContext, чтобы сохранять данные о текущем пользователе. Отобразите эту
+// информацию в компоненте, используя контекст.
+// function App (){
+//   //  const obj={ id:1, name: 'Dasha',age: 20 }
+//     return(
+//         <Box.Provider value = {obj}> 
+//             <Component/>
+//         </Box.Provider>
+//     )
+// }
+// 2. Создайте приложение, где пользователь сможет выбирать язык интерфейса (например,
+// английский или испанский). Используйте useContext для сохранения текущего выбранного
+// языка и перевода текста в выбранный язык в компонентах.
+//  function App (){
+// const [language,setLanguage]=useState('ru');
+// const info={
+//     ru: 'привет',
+//     en:'hi',
+//     sp:'hola'
+
+// }
+// const obj={
+//     language: language,
+//     setLanguage:setLanguage,
+//     info: info
+// }
+//     return(
+//         <Box.Provider value = {obj}> 
+//             <Component/>
+//         </Box.Provider>
+//     )
+// }
+
+// 3. Разработайте приложение для отображения текущей погоды. Используйте useContext,
+// чтобы хранить информацию о погоде (температура, влажность, скорость ветра и т. д.). В
+// компоненте отобразите эту информацию о погоде.
+
+// function App (){
+
+// const obj={
+//     temp: 15,
+//     speed:20,
+//     humidity: 68
+
+// }
+
+//     return(
+//         <Box.Provider value = {obj}> 
+//             <Component/>
+//         </Box.Provider>
+//     )
+// }
+// 4. Разработайте простое приложение для переключения между светлой и темной темами.
+// Используйте useContext, чтобы хранить информацию о текущей теме (светлая или темная).
+// В компоненте отобразите интерфейс, который позволяет пользователю переключаться
+// между темами.
+// function App (){
+// const [color,setColor] = useState(false);
+// const obj = {
+//     color:color,
+//     setColor:setColor
+// }
+//     return(
+//         <Box.Provider value = {obj}> 
+//             <Component/>
+//         </Box.Provider>
+//     )
+// }
+
+// useReducer:
+// 1. Создайте компонент счетчика, который может увеличивать, уменьшать, сбрасывать
+// значение при нажатии на соответствующие кнопки.
+
+
+// const reducer = (state, param) => {
+//     switch (param) {
+//         case '+1':
+//             return state + 1;
+//         case '-1':
+//             return state - 1;
+//         case '0':
+//             return 0;
+
+//     }
+// }
+// function App() {
+//     const [count, setCount] = useReducer(reducer,0);
+//     return (
+//         <>
+//             <h1>{count}</h1>
+//             <button onClick={() => setCount('+1')}>увеличивать</button>
+//             <button onClick={() => setCount('-1')}> уменьшать</button>
+//             <button onClick={() => setCount('0')}>сбрасывать</button>
+//         </>
+//     )
+// }
+
+
+// 2. Создайте компонент с текстом и кнопкой. Текст включает 2 состояния «on» и «off». По клику
+// на кнопку текст меняется на противоположный
+
+// const reducer = (state, action) => {
+//     switch (action) {
+//         case 'toggle':
+//             return { on: !state.on };
+//         default:
+//             return state;
+//     }
+// };
+
+// function App() {
+//     const [state, dispatch] = useReducer(reducer, true);
+
+//     return (
+//         <div>
+//             <h1>{state.on ? 'On' : 'Off'}</h1>
+//             <button onClick={() => dispatch('toggle')}>Переключить</button>
+//         </div>
+//     );
+// };
+
+
+// 3. Создайте компонент отслеживающий вводимое значение в input. Результат отображать в
+// h1
+
+// const reducer = (state, param) => {
+//   switch (param.action) {
+//     case 'setInput':
+//       return param.inp;
+//     default:
+//       return state;
+//   }
+// };
+
+// function App() {
+
+//   const [state, dispatch] = useReducer(reducer, '');
+
+//   return (
+//     <div>
+//       <input
+
+//         onChange={(e) => dispatch({ action: 'setInput',inp: e.target.value })}
+//       />
+//       <h1>{state}</h1>
+//     </div>
+//   );
+// };
+
+// 4. Вам предоставлен массив цветов, таких как red, blue, purple, pink. При клике на кнопку ваша
+// задача изменить цвет заголовка на цвет, соответствующий нажатой кнопке.
+
+// const reducer = (state, param) => {
+//   switch (param) {
+//     case 'red':
+//       return 'red'
+//     case 'blue':
+//       return 'blue'
+//     case 'purple':
+//       return 'purple'
+//     case 'pink':
+//       return 'pink'
+
+//   }
+// };
+
+// function App() {
+
+//   const [color, setColor] = useReducer(reducer, 'black');
+
+//   return (
+//     <div>
+//       <h1 style={{ color: color }}>Цветной заголовок</h1>
+
+//       <button onClick={()=> setColor('red') }>red</button>
+//       <button onClick={()=> setColor('blue') }>blue</button>
+//       <button onClick={()=> setColor('purple') }>purple</button>
+//       <button onClick={()=> setColor('pink') }>pink</button>
+
+//     </div>
+//   );
+// };
+
+// 5. Создайте компонент отслеживающий вводимое значение 2 input. Посчитать сумму 2 input.
+// По клику на кнопку отображать результат в консоль
+
+function reducer1(el, param) {
+    switch (param.action) {
+        case 'add':
+            return param.value
+    }
+}
+function reducer2(el, param) {
+    switch (param.action) {
+        case 'add':
+            return param.value
+    }
+}
+function App() {
+    const [inp1, setInp1] = useReducer(reducer1, 0)
+    const [inp2, setInp2] = useReducer(reducer2, 0)
+    return (
+        <>
+            <input type="number" onChange={(e) => setInp1({ action: 'add', value: +e.target.value })} />
+            <input type="number" onChange={(e) => setInp2({ action: 'add', value: +e.target.value })} />
+            <button onClick={() => console.log(inp1 + inp2)
+            }>click</button>
+        </>
+    )
 }
 export default App;
